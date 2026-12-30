@@ -1,0 +1,9 @@
+# requirements.txt - Minimal dependencies for codebase_intelligence
+
+# This project uses only Python standard library modules:
+# - pathlib (for path operations)
+# - ast (for import parsing)
+# - json (for report serialization)
+# - pytest (for testing, dev dependency)
+
+pytest>=7.0.0  # testing framework

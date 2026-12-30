@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.dist/
+.build/
+venv/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Backups and temporary/scratch files
+backup/
+*.bak
+names.txt
+test_file.txt
+test_location.md
+
+# Pytest
+.pytest_cache/
