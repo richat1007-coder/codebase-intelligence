@@ -1,73 +1,77 @@
-# Codebase Intelligence & Issue Triage
+# Codebase Intelligence
 
-A Python tool for analyzing local Python repositories.
+A lightweight Python tool that scans a local Python project, extracts import relationships, detects TODO/FIXME/HACK comments, and exports a structured JSON report.
 
-## MVP Features
+## Features
 
-1. Scan a selected Python project directory
-2. Generate a file and folder inventory
-3. Extract Python imports and build a module dependency graph
-4. Detect TODO/FIXME comments and common code-quality issues
-5. Generate a structured JSON analysis report
-6. pytest tests for core functionality
+- Recursively discovers Python files while excluding common generated and dependency directories.
+- Records relative file paths, file counts, total size, and scan errors.
+- Extracts imports with Python's AST parser and builds a simple module dependency graph.
+- Detects TODO, FIXME, and HACK markers in standalone and inline Python comments (without matching marker text inside strings).
+- Produces a JSON-serializable report with summary statistics.
 
-## Project Structure
+## Requirements
 
-```text
-codebase-intelligence/
-├── codebase_intelligence/   # Core source code
-│   ├── __init__.py
-│   ├── scanner.py         # Directory scanning and file discovery
-│   ├── analyzer.py        # AST-based import parsing and issue detection
-│   └── reporter.py        # JSON report generation
-├── tests/                 # Test suite
-│   ├── __init__.py
-│   ├── test_scanner.py
-│   ├── test_analyzer.py
-│   ├── test_reporter.py
-│   └── test_integration.py
-├── PLAN.md
-├── requirements.txt
-└── .gitignore
-```
+- Python 3.10 or newer
+- `pytest` to run the test suite
 
 ## Installation
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/richat1007-coder/codebase-intelligence.git
+cd codebase-intelligence
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-## Running Tests
+## Run tests
 
 ```bash
-pytest tests/
+python -m pytest -q
 ```
 
 ## Usage
 
+The scanner returns a `ScanResult`. The analyzer's graph builder accepts a mapping of module names to file paths. This MVP uses each file's stem as its module name, so projects with duplicate filenames in different directories should use unique module keys when building the mapping.
+
 ```python
-from codebase_intelligence import scanner, analyzer, reporter
+from pathlib import Path
+from codebase_intelligence import analyzer, reporter, scanner
 
-# Scan a directory
-files_inventory = scanner.discover_python_files("/path/to/project")
+project_root = Path("/path/to/your/python-project")  # Replace with your project path.
+scan = scanner.scan_directory(project_root)
 
-# Extract imports for a module
-imports = analyzer.extract_imports("/path/to/project/module.py")
+module_files = {
+    path.stem: str(project_root / path)
+    for path in scan.python_files
+}
+dependency_graph = analyzer.build_dependency_graph(module_files)
 
-# Detect TODO/FIXME/HACK issues
-issues = analyzer.detect_issues("/path/to/project/module.py")
+issues = []
+for file_path in scan.python_files:
+    issues.extend(analyzer.detect_issues(str(project_root / file_path)))
 
-# Generate report
-# Note: dep_graph requires a map of module names to file paths
-report = reporter.generate_report(files_inventory, dependency_graph, issues)
-json_report = reporter.serialize_report(report)
-print(json_report)
+file_inventory = {
+    "python_files": [path.as_posix() for path in scan.python_files],
+    "total_files": scan.total_files,
+    "total_bytes": scan.total_bytes,
+    "errors": scan.errors,
+}
+report = reporter.generate_report(file_inventory, dependency_graph, issues)
+print(reporter.serialize_report(report))
 ```
 
-## Requirements
+## Current scope and limitations
 
-- Python 3.12+
-- Dependencies: `pytest` (for running tests)
+- Import extraction records top-level package names. Relative-import resolution and full package-aware module identity are not yet implemented.
+- Syntax errors and unreadable source files are skipped by import extraction; scanner errors are available on `ScanResult.errors`.
+- This is a lightweight static-analysis MVP, not a replacement for tools such as Ruff, mypy, or a full dependency resolver.
+
+## Development
+
+Pull requests should include tests for behavior changes. GitHub Actions runs the test suite on pushes and pull requests.
 
 ## License
 

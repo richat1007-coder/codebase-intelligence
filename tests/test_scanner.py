@@ -1,7 +1,6 @@
 """Pytest tests for the scanner module."""
 
 import sys
-import os
 from pathlib import Path
 
 # Add the project root to the path so we can import the module
@@ -14,7 +13,6 @@ from codebase_intelligence.scanner import (
     DEFAULT_EXCLUDE_DIRS,
 )
 import tempfile
-import shutil
 
 
 def test_scan_directory_basic():
@@ -198,3 +196,27 @@ if __name__ == "__main__":
         result = scan_directory(tmpdir)
         print(f"Files: {result.total_files}, Bytes: {result.total_bytes}")
         print(f"Errors: {result.errors}")
+
+
+def test_custom_excludes_keep_default_exclusions():
+    """Custom exclusions are additive to the built-in exclusions."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        root = Path(tmpdir)
+        (root / "main.py").write_text("pass\n")
+        for name in (".git", "custom"):
+            folder = root / name
+            folder.mkdir()
+            (folder / "hidden.py").write_text("pass\n")
+        result = scan_directory(root, exclude_dirs=frozenset({"custom"}))
+        assert [path.as_posix() for path in result.python_files] == ["main.py"]
+
+
+def test_empty_custom_excludes_keep_defaults():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        root = Path(tmpdir)
+        (root / "main.py").write_text("pass\n")
+        ignored = root / "__pycache__"
+        ignored.mkdir()
+        (ignored / "cached.py").write_text("pass\n")
+        result = scan_directory(root, exclude_dirs=frozenset())
+        assert [path.as_posix() for path in result.python_files] == ["main.py"]

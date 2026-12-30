@@ -1,7 +1,6 @@
 """Pytest tests for the analyzer module."""
 
 import sys
-import os
 from pathlib import Path
 
 # Add the project root to the path so we can import the module
@@ -89,9 +88,8 @@ def test_detect_issues_basic():
             "# random comment\n"
         )
         issues = detect_issues(str(file_path))
-        # Current implementation only detects standalone #TODO/#FIXME/#HACK comments,
-        # not inline comments after code. So we expect 2 issues (lines 3 and 5).
-        assert len(issues) == 2
+        # Both standalone and trailing comments are valid Python comments.
+        assert len(issues) == 3
         issue_types = [i["type"] for i in issues]
         assert "FIXME" in issue_types
         assert "HACK" in issue_types
@@ -261,3 +259,11 @@ if __name__ == "__main__":
         b.write_text("import a\n")
         graph = build_dependency_graph({"a": str(a), "b": str(b)})
         print(f"build_dependency_graph: {graph}")
+
+
+def test_detect_issues_inline_comment_but_not_string():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        file_path = Path(tmpdir) / "inline.py"
+        file_path.write_text('message = "# TODO: not a comment"\nx = 1  # TODO: real comment\n')
+        issues = detect_issues(str(file_path))
+        assert issues == [{"type": "TODO", "line": 2, "text": ": real comment"}]

@@ -1,26 +1,27 @@
-# Python
+# Python bytecode and caches
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.egg-info/
-.dist/
-.build/
-venv/
-.env/
+*.py[cod]
+*$py.class
+.pytest_cache/
 
-# IDE
+# Environments and packaging
+.venv/
+venv/
+env/
+.env
+*.egg-info/
+build/
+dist/
+
+# Editors
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# Backups and temporary/scratch files
+# Local backups and scratch files
 backup/
 *.bak
 names.txt
 test_file.txt
 test_location.md
-
-# Pytest
-.pytest_cache/

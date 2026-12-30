@@ -1,79 +1,27 @@
-# Codebase Intelligence & Issue Triage - Project Plan
+# Codebase Intelligence — Project Plan
 
-## Project Goal
-Build a Python tool that analyzes local Python repositories to generate file inventories, dependency graphs, and detect code-quality issues.
+## Goal
+Analyze a local Python repository and produce a file inventory, a lightweight import dependency graph, code-marker findings, and a machine-readable JSON report.
 
-## MVP Requirements
+## Implemented MVP
+- [x] Recursively scan Python files and return relative paths, file counts, byte totals, and scan errors.
+- [x] Exclude common generated/dependency directories and hidden paths.
+- [x] Extract imports using Python's `ast` module.
+- [x] Build a basic dependency graph from a caller-provided module-name-to-file-path mapping.
+- [x] Detect TODO/FIXME/HACK markers in Python comments.
+- [x] Generate and serialize structured JSON reports.
+- [x] Cover core behavior with unit and end-to-end tests.
+- [x] Run tests automatically with GitHub Actions.
 
-1. **Scan a selected Python project directory**
-   - Accept a target directory path as input
-   - Validate the directory exists and contains Python files
+## Known limitations
+- Import extraction currently records top-level package names; it does not resolve relative imports.
+- The graph builder relies on caller-provided module names. Package-aware identity and duplicate-filename handling need a future design.
+- The scanner focuses on `.py` files rather than producing a complete inventory of every file and folder.
+- Marker detection is intentionally limited to TODO, FIXME, and HACK comments; it is not a general linter.
 
-2. **Generate a file and folder inventory**
-   - Walk the directory tree using `pathlib`
-   - Record all files and folders with their paths
-   - Support exclusion of common directories (`.git`, `__pycache__`, `venv`)
-
-3. **Extract Python imports and build a module dependency graph**
-   - Parse Python files using the `ast` module
-   - Extract `import` and `from ... import` statements
-   - Build a directed graph representing module dependencies
-
-4. **Detect TODO/FIXME comments and common code-quality issues**
-   - Scan Python source files for `TODO`, `FIXME`, `HACK` comments
-   - Report line numbers and associated comments
-   - Support configurable severity levels
-
-5. **Generate a structured JSON analysis report**
-   - Output comprehensive JSON with all findings
-   - Include: file inventory, dependency graph, issues detected
-   - Make the report machine-readable and extensible
-
-6. **Include pytest tests for core functionality**
-   - Test the scanner module
-   - Test the AST parser/importer
-   - Test the issue detector
-   - Test report generation
-
-## Architecture
-
-```
-codebase_intelligence/
-├── __init__.py          # Package init
-├── scanner.py           # Directory scanning and file discovery
-├── analyzer.py          # AST-based import parsing and issue detection
-├── reporter.py          # JSON report generation
-├── tests/
-│   ├── test_scanner.py
-│   ├── test_analyzer.py
-│   └── test_reporter.py
-├── PLAN.md              # Project plan (this file)
-└── README.md            # Project overview
-```
-
-## Technology Stack
-
-- **Python 3.14.2** (available in environment)
-- **pathlib** - Directory traversal and file path operations
-- **ast** - Python source code parsing for import extraction
-- **json** - Report serialization
-- **pytest** - Test framework
-
-## Project Structure Plan
-
-1. Create package directory `codebase_intelligence/`
-2. Create `__init__.py`
-3. Implement `scanner.py` - directory walking and file discovery
-4. Implement `analyzer.py` - AST import parsing and issue detection
-5. Implement `reporter.py` - JSON report generation
-6. Create test files in `tests/` directory
-7. Create a main entry point script
-
-## Next Steps
-
-- [ ] Create package structure
-- [ ] Implement scanner module
-- [ ] Implement analyzer module
-- [ ] Implement reporter module
-- [ ] Write core tests
-- [ ] Test with a sample Python project
+## Next improvements
+1. Introduce package-aware module names and resolve relative imports.
+2. Add a stable public API/CLI entry point and configurable JSON output path.
+3. Add report schema/version metadata and validation.
+4. Add optional severity configuration and richer issue categories.
+5. Add type checking and linting once project configuration is established.

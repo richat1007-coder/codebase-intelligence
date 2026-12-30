@@ -5,7 +5,8 @@
 
 import ast
 import re
-from typing import Dict, List, Optional
+import tokenize
+from typing import Dict, List
 
 
 def extract_imports(file_path: str) -> list:
@@ -95,25 +96,19 @@ def detect_issues(file_path: str) -> list:
     issues = []
 
     try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            lines = f.readlines()
-    except OSError:
+        with open(file_path, "r", encoding="utf-8") as source:
+            tokens = tokenize.generate_tokens(source.readline)
+            for token in tokens:
+                if token.type != tokenize.COMMENT:
+                    continue
+                match = re.match(r"#\s*(TODO|FIXME|HACK)\b(.*)", token.string, re.IGNORECASE)
+                if match:
+                    issues.append({
+                        "type": match.group(1).upper(),
+                        "line": token.start[0],
+                        "text": match.group(2).strip(),
+                    })
+    except (OSError, UnicodeDecodeError, tokenize.TokenError, IndentationError):
         return issues
-
-    for line_number, line in enumerate(lines, start=1):
-        # Check for TODO, FIXME, HACK comments (case-insensitive, allows # before)
-        # Pattern: matches # TODO, #FIXME, #HACK at start of comment or after code
-        stripped = line.strip()
-
-        # Match #TODO, #FIXME, #HACK at beginning of line or after code
-        match = re.match(r"^\s*#\s*(TODO|FIXME|HACK)(.*)", stripped, re.IGNORECASE)
-        if match:
-            issue_type = match.group(1).upper()
-            comment_text = match.group(2).strip()
-            issues.append({
-                "type": issue_type,
-                "line": line_number,
-                "text": comment_text,
-            })
 
     return issues

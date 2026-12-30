@@ -5,8 +5,7 @@
 
 import os
 import pathlib
-from pathlib import Path
-from typing import Dict, List, Tuple, Optional
+from typing import List, Tuple, Optional, AbstractSet
 
 # Common directories to ignore during scanning
 DEFAULT_EXCLUDE_DIRS = frozenset({".git", ".venv", "venv", "__pycache__", "node_modules"})
@@ -39,12 +38,11 @@ class ScanResult:
 
 
 def _is_hidden(path: pathlib.Path) -> bool:
-    """Check if any part of the path is a hidden directory/file."""
-    parts = path.parts
-    return any(part.startswith(".") for part in parts)
+    """Return whether the final path component is hidden."""
+    return path.name.startswith(".")
 
 
-def _should_exclude_dir(dir_name: str, exclude_dirs: Optional[frozenset]) -> bool:
+def _should_exclude_dir(dir_name: str, exclude_dirs: Optional[AbstractSet[str]]) -> bool:
     """Determine if a directory should be excluded from scanning."""
     if exclude_dirs is None:
         return False
@@ -53,7 +51,7 @@ def _should_exclude_dir(dir_name: str, exclude_dirs: Optional[frozenset]) -> boo
 
 def scan_directory(
     root_path: str,
-    exclude_dirs: Optional[frozenset] = None,
+    exclude_dirs: Optional[AbstractSet[str]] = None,
 ) -> ScanResult:
     """Scan a directory recursively for Python files.
 
@@ -87,11 +85,13 @@ def scan_directory(
         result.add_error(f"Path is not a directory: {root_path}")
         return result
 
-    exclude = exclude_dirs or DEFAULT_EXCLUDE_DIRS
+    exclude = DEFAULT_EXCLUDE_DIRS | frozenset(exclude_dirs or ())
 
     try:
         # Use os.walk for controlled directory traversal
-        for dirpath, dirnames, filenames in os.walk(root, topdown=True):
+        for dirpath, dirnames, filenames in os.walk(
+            root, topdown=True, onerror=lambda error: result.add_error(str(error))
+        ):
             try:
                 # Prune excluded/hidden directories from traversal
                 # Modify dirnames in-place to prevent os.walk from recursing
@@ -146,7 +146,7 @@ def scan_directory(
 
 def discover_python_files(
     root_path: str,
-    exclude_dirs: Optional[frozenset] = None,
+    exclude_dirs: Optional[AbstractSet[str]] = None,
 ) -> Tuple[List[pathlib.Path], int, int]:
     """Discover Python files and return results.
 
