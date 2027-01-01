@@ -96,7 +96,7 @@ def detect_issues(file_path: str) -> list:
     issues = []
 
     try:
-        with open(file_path, "r", encoding="utf-8") as source:
+        with tokenize.open(file_path) as source:
             tokens = tokenize.generate_tokens(source.readline)
             for token in tokens:
                 if token.type != tokenize.COMMENT:

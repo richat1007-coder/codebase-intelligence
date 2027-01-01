@@ -267,3 +267,16 @@ def test_detect_issues_inline_comment_but_not_string():
         file_path.write_text('message = "# TODO: not a comment"\nx = 1  # TODO: real comment\n')
         issues = detect_issues(str(file_path))
         assert issues == [{"type": "TODO", "line": 2, "text": ": real comment"}]
+
+def test_detect_issues_respects_python_encoding_cookie():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        file_path = Path(tmpdir) / "latin1.py"
+
+        content = "# -*- coding: latin-1 -*-\n# TODO: café\n"
+        file_path.write_bytes(content.encode("latin-1"))
+
+        issues = detect_issues(str(file_path))
+
+        assert issues == [
+            {"type": "TODO", "line": 2, "text": ": café"}
+        ]
